@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="UTF-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>RouteLab · 模型测速台</title>
+  <style>{{app.css}}</style>
+  <header>
+    <div class="row">
+      <svg
+        viewBox="0 0 36 36"
+        fill="none"
+        stroke="#59dfbf"
+        stroke-width="4"
+        stroke-linecap="round"
+      >
+        <path d="M4 26L13 10l9 16L32 9" />
+        <path d="M5 12h1M30 25h1" stroke="white" /></svg
+      ><b>RouteLab</b><span class="version">1.3</span>
+    </div>
+    <nav>
+      <button class="on" id="bench">测速台</button
+      ><button id="manage">供应商</button>
+    </nav>
+    <small class="row gone"><i class="status"></i>本机运行</small>
+  </header>
+  <main>
+    <div id="dashboard">
+      <div class="spread">
+        <div>
+          <h1>模型测速台</h1>
+          <p class="muted" id="budget"></p>
+        </div>
+        <div class="row">
+          <button id="export">导出 CSV</button
+          ><button class="primary" id="start">▶　开始测速</button
+          ><button hidden class="danger" id="stop">停止并恢复</button>
+        </div>
+      </div>
+      <div id="now" class="tip" hidden></div>
+      <div class="grid">
+        <fieldset id="options" class="stack">
+          <div class="card">
+            <div class="spread">
+              <h2>测试模型</h2>
+              <button class="link" id="add">＋ 添加供应商</button>
+            </div>
+            <label
+              >供应商
+              <div class="providerpick">
+                <span id="picked"></span
+                ><select id="provider"></select></div
+            ></label>
+            <div class="spread">
+              <small id="modelcount"></small
+              ><button id="load" class="link">↻ 读取模型</button>
+            </div>
+            <div class="row">
+              <input id="model" placeholder="搜索模型或输入模型 ID" /><button
+                id="manual"
+              >
+                加入
+              </button>
+            </div>
+            <div class="list" id="models"></div>
+            <div class="spread">
+              <h3>已选组合</h3>
+              <button class="link" id="clearTargets">清空</button>
+            </div>
+            <div class="chips" id="targets"></div>
+          </div>
+          <div class="card">
+            <div class="spread">
+              <h2>网络线路</h2>
+              <span id="nc" class="pill">默认</span>
+            </div>
+            <div class="tabs">
+              <button id="auto" class="on">全节点 + 直连</button
+              ><button id="clash">手动选择</button>
+            </div>
+            <div id="autoinfo">
+              <div class="spread">
+                <b id="found">正在检测本机代理…</b
+                ><button class="link" id="refresh">重新检测</button>
+              </div>
+              <small id="guide"
+                >开始前自动匹配供应商分流，测试所有可切换节点。</small
+              >
+              <div class="note">
+                先测本机直连，再逐个切换代理。其他应用可能受影响，请等待策略组恢复。
+              </div>
+            </div>
+            <div hidden id="network">
+              <label class="check"
+                ><input type="checkbox" checked id="includeDirect" />
+                同时测试本机直连</label
+              >
+              <small
+                >仅测直连时不必连接控制器。直连会忽略系统代理，仍可能受 TUN 或
+                VPN 影响。</small
+              >
+              <label>控制器<select id="pipe"></select></label>
+              <div id="http">
+                <input id="addr" value="http://127.0.0.1:9090" />
+              </div>
+              <label
+                >控制器 Secret（如需）<input
+                  type="password"
+                  autocomplete="off"
+                  id="secret"
+                  placeholder="仅本次使用"
+              /></label>
+              <div class="row">
+                <button id="connect" class="fill">连接并读取策略组</button
+                ><input
+                  id="port"
+                  style="width: 105px"
+                  placeholder="混合端口"
+                  type="number"
+                  min="1"
+                  max="65535"
+                />
+              </div>
+              <label>手动选择组<select id="group"></select></label
+              ><small id="current"></small
+              ><input id="filter" placeholder="筛选节点，如 日本 或 US" />
+              <div class="spread">
+                <button class="link" id="all">选中筛选结果</button
+                ><button class="link" id="none">清空</button>
+              </div>
+              <div class="list" id="nodes"></div>
+              <div class="note">
+                会临时切换选中的策略组，影响使用该组的新连接。建议使用独立组。正常结束或停止后尝试恢复，请勿强关程序。
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <h2>测试参数</h2>
+            <div class="half">
+              <label
+                >每组轮次<input
+                  id="rounds"
+                  type="number"
+                  value="1"
+                  min="1"
+                  max="10" /></label
+              ><label
+                >输出上限<input
+                  id="limit"
+                  value="1024"
+                  type="number"
+                  min="128"
+                  max="8192"
+              /></label>
+            </div>
+            <details>
+              <summary>自定义提示词与推理强度</summary>
+              <label
+                >统一提示词<textarea rows="5" id="prompt">
+从 1 开始依次列出 300 条不同的软件工程实践。每条用一句完整中文说明并附上编号，不要写前言，不要提前结束。</textarea
+                ></label
+              ><label
+                >OpenAI 兼容接口推理强度<select id="effort">
+                  <option value="">跟随供应商</option>
+                  <option>low</option>
+                  <option>medium</option>
+                  <option>high</option>
+                  <option>max</option>
+                </select></label
+              ><label class="check"
+                ><input id="usage" type="checkbox" checked />Chat
+                请求返回流式用量</label
+              ><small
+                >部分中转不支持此选项。没有用量时仅记录延迟，不估算
+                tok/s。</small
+              >
+            </details>
+          </div>
+        </fieldset>
+        <div class="rightcol">
+          <div class="results">
+            <div class="row history">
+              <span class="caption">近 7 天</span
+              ><select id="batch" class="fill" aria-label="历史批次"></select
+              ><button id="wipe">清空历史</button>
+            </div>
+            <div class="card board">
+              <div class="spread boardhead">
+                <h2>节点排名</h2>
+                <div class="row combo">
+                  <span id="rankmark"></span
+                  ><select id="which" aria-label="选择历史模型"></select>
+                </div>
+              </div>
+              <div id="champ"></div>
+              <div id="stats"></div>
+              <div id="ranking"></div>
+            </div>
+            <div class="card records">
+              <div class="spread">
+                <div class="row">
+                  <h2>请求明细</h2>
+                  <small id="count"></small>
+                </div>
+                <div class="row">
+                  <select aria-label="筛选请求" id="logfilter">
+                    <option value="all">全部请求</option>
+                    <option value="direct">仅直连</option>
+                    <option value="proxy">仅代理</option>
+                    <option value="fail">仅异常</option>
+                  </select>
+                </div>
+              </div>
+              <div class="scroll section" id="detail">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>模型 / 节点</th>
+                      <th>轮次</th>
+                      <th>首段 ms</th>
+                      <th>输出量</th>
+                      <th>总秒数</th>
+                      <th>tok/s</th>
+                    </tr>
+                  </thead>
+                  <tbody id="log"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div hidden id="library">
+      <div class="spread">
+        <div>
+          <h1>供应商</h1>
+          <small
+            >密钥使用 Windows
+            当前账户加密保存。模型列表通过系统默认网络读取。</small
+          >
+        </div>
+        <button class="primary" id="create">＋ 添加供应商</button>
+      </div>
+      <div id="catalog"></div>
+    </div>
+  </main>
+  <dialog id="edit">
+    <div class="spread">
+      <h2 id="title">添加供应商</h2>
+      <button id="cancel" class="close" aria-label="取消">×</button>
+    </div>
+    <div class="formgrid">
+      <div>
+        <label
+          >快速填写<select id="preset">
+            <option>自定义中转站</option>
+            <option>OpenCode Go</option>
+            <option>OpenAI</option>
+            <option>Anthropic</option>
+            <option>DeepSeek</option>
+          </select></label
+        >
+        <label
+          >供应商名称<input
+            id="name"
+            maxlength="60"
+            placeholder="例如：我的中转站"
+        /></label>
+        <label>供应商图标</label>
+        <div id="icons"></div>
+        <label
+          >API 根地址（含版本）<input
+            id="base"
+            placeholder="https://relay.example.com/v1"
+        /></label>
+        <label
+          >接口协议<select id="kind">
+            <option value="chat">Chat Completions · max_tokens</option>
+            <option value="modern">Chat · max_completion_tokens</option>
+            <option value="responses">OpenAI Responses</option>
+            <option value="anthropic">Anthropic Messages</option>
+          </select></label
+        ><small id="endpoint"></small>
+        <label
+          >API Key<input
+            type="password"
+            id="key"
+            autocomplete="new-password" /></label
+        ><label class="check"
+          ><input id="forget" type="checkbox" />清除密钥 / 无鉴权</label
+        >
+      </div>
+      <div class="modelpanel">
+        <div class="spread">
+          <h3 id="draftcount">模型列表</h3>
+          <button id="fetch">读取模型</button>
+        </div>
+        <div class="row search">
+          <input id="draftsearch" placeholder="搜索或键入模型 ID" /><button
+            id="append"
+            title="手动添加模型"
+          >
+            ＋ 添加
+          </button>
+        </div>
+        <div id="draftlist"></div>
+        <small
+          >读取只更新预览，点保存才会写入。连通测试会发起一次短请求，可能计费。</small
+        >
+      </div>
+    </div>
+    <div id="formError" class="note" hidden></div>
+    <div class="spread formfoot">
+      <small>密钥仅在本机加密保存</small
+      ><button class="primary" id="save">保存</button>
+    </div>
+  </dialog>
+  <div hidden id="toast"></div>
+  <script>{{core.js}}</script>
+  <script>{{icons.js}}</script>
+  <script>{{providers.js}}</script>
+  <script>{{network.js}}</script>
+  <script>{{report.js}}</script>
+  <script>{{run.js}}</script>
+</html>

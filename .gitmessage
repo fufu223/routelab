@@ -1,0 +1,35 @@
+# <type>(<scope>): <subject>
+#
+# <body>
+#
+# <footer>
+#
+# --- Type 类型 (必填) ---
+# ✨ feat:     新功能
+# 🐛 fix:      修复 Bug
+# 📝 docs:     文档变更
+# 💄 style:    代码格式调整 (不影响逻辑)
+# ♻️ refactor: 重构 (非新增功能/非修复Bug)
+# ⚡️ perf:     性能优化
+# ✅ test:     增加或修改测试
+# 📦️ build:    构建系统或外部依赖变更
+# 🎡 ci:       CI 配置变更
+# 🔨 chore:    其他杂项修改
+# ⏪️ revert:   回滚提交
+#
+# --- Scope 范围 (可选) ---
+# core / utils / auth / user / api / ui / deps
+#
+# --- 书写规则 ---
+# 1. subject: 祈使句、现在时、首字母小写、结尾无句号、≤50字符
+# 2. body: 解释"为什么"改动，每行≤72字符
+# 3. footer: BREAKING CHANGE: 或 Closes #<issue>
+#
+# --- 示例 ---
+# ✨ feat(order): add support for multiple payment methods
+#
+# Implement strategy pattern to handle Alipay, WeChatPay,
+# and CreditCard. This allows adding new providers without
+# modifying existing logic.
+#
+# Closes #234
